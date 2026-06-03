@@ -1,0 +1,10 @@
+Phần 1 - Phân tích logic
+
+Vấn đề nằm ở cách JwtAuthenticationFilter gọi tokenProvider.validateToken(jwt, null). Trong triển khai mẫu của JwtTokenProvider, validateToken cần UserDetails để so sánh username trong JWT với userDetails.getUsername(). Khi truyền null, phương thức không thể thực hiện kiểm tra này, dẫn đến trả về false hoặc ném ngoại lệ. Vì vậy, đoạn tạo Authentication và đưa vào SecurityContextHolder không được thực thi, khiến hệ thống luôn trả 403 hoặc không nhận diện được người dùng.
+
+Ngoài ra, thứ tự kiểm tra cũng chưa hợp lý: filter đang gọi validateToken trước khi load UserDetails, trong khi validateToken lại phụ thuộc vào UserDetails. Đây là điểm không nhất quán giữa hai lớp.
+
+Phần 2 - Hướng sửa
+
+Cần trích xuất JWT, lấy username từ JWT, tải UserDetails tương ứng, sau đó mới gọi validateToken(jwt, userDetails). Nếu hợp lệ thì tạo UsernamePasswordAuthenticationToken và set vào SecurityContextHolder. Khi làm đúng thứ tự này, JWT hợp lệ sẽ được nhận diện và các API bảo vệ sẽ truy cập được.
+
